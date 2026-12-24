@@ -1,13 +1,34 @@
-# HelloQuiz Quiz Tool
+# HelloQuiz Split and Combine
 
-Splits HelloQuiz map quizzes into smaller ones, combines quizzes, and prints a link to each result.
+[HelloQuiz](https://helloquiz.app) has map quizzes for learning places, such as the districts of a state. Some have 50 or more entries, which is a lot to learn at once. This tool makes smaller practice quizzes from them in your own HelloQuiz account and gives you a link to each one.
+
+It does three things:
+
+- **Split:** cuts one big quiz into parts, keeping neighboring places together where it can. A quiz with 54 entries at 9 per quiz becomes 6 parts.
+- **Sliding window:** joins neighboring parts so you can review them together. With 6 parts and a window of 3, you also get Parts 1-3, 2-4, 3-5 and 4-6.
+- **Combine:** joins quizzes you choose into one.
+
+You list what you want in a YAML file and run one command. The tool then opens a browser window, creates each quiz, hides it from search, and checks that it has the right entries.
+
+This is a personal project and isn't affiliated with HelloQuiz.
+
+| File | What it's for |
+| --- | --- |
+| `split.yaml` | The quizzes you want to split |
+| `combine.yaml` | The quizzes you want to combine |
+| `run.cmd` | The command you run |
+| `quiz_tool.py` | Plans the quizzes and runs each step |
+| `browser_publish.py` | Creates the quizzes on the HelloQuiz website |
+| `config_file.py` | Reads and checks the YAML files |
 
 ## Set up
+
+You need Windows, Python 3.10 or newer, Chrome or Edge, and a HelloQuiz account.
 
 ```powershell
 python -m venv venv
 venv\Scripts\python.exe -m pip install -r requirements.txt
-.\run --login
+./run --login
 ```
 
 `--login` opens a browser window where you sign in to HelloQuiz. It uses the Chrome or Edge you already have, with a separate profile saved in `.helloquiz-browser`. Treat that folder like a password.
@@ -17,9 +38,9 @@ venv\Scripts\python.exe -m pip install -r requirements.txt
 Use `split.yaml` to cut quizzes into smaller ones, and `combine.yaml` to join quizzes. Add `--plan` to preview.
 
 ```powershell
-.\run split.yaml --plan
-.\run split.yaml
-.\run combine.yaml
+./run split.yaml --plan
+./run split.yaml
+./run combine.yaml
 ```
 
 `split.yaml`:
@@ -51,14 +72,14 @@ combine:
 
 The whole file is checked before anything is created. Quizzes in one combination must use the same map and come from the same original quiz.
 
-All quizzes are unlisted. The tool works the website in a browser window, so leave that window alone until it prints `Done`. Links are saved in `runs`, with everything from one file in `runs/split-links.txt` or `runs/combine-links.txt`. If a run stops partway, run the same command again to continue.
+Finished quizzes are unlisted, but each one is public for a few seconds while it is being set up. The tool works the website in a browser window, so leave that window alone until it prints `Done`. Links are saved in `runs`, with everything from one file in `runs/split-links.txt` or `runs/combine-links.txt`. If a run stops partway, run the same command again to continue.
 
 ## Run without a file
 
 ```powershell
-.\run "<quiz-url>" 10
-.\run "<quiz-url>" 10 --window 3
-.\run quizzes.txt
+./run "<quiz-url>" 10
+./run "<quiz-url>" 10 --window 3
+./run quizzes.txt
 ```
 
 `quizzes.txt` has one link per line, and all of them become one quiz.
@@ -76,4 +97,4 @@ Only map quizzes work, and their map data needs a unique code for each region.
 
 ## API
 
-API access is given on request by HelloQuiz. Put your app's `HELLOQUIZ_CLIENT_ID` and `HELLOQUIZ_CLIENT_SECRET` in `.env`, and register `http://127.0.0.1:8765/callback` as its redirect URI. Connect with `.\run --login --api`.
+API access is given on request by HelloQuiz. Put your app's `HELLOQUIZ_CLIENT_ID` and `HELLOQUIZ_CLIENT_SECRET` in `.env`, and register `http://127.0.0.1:8765/callback` as its redirect URI. Connect with `./run --login --api`.

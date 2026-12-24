@@ -1,6 +1,6 @@
 # Splits each quiz into smaller ones. Start each entry with a dash.
-# Preview:  .\run split.yaml --plan
-# Run:      .\run split.yaml
+# Preview:  ./run split.yaml --plan
+# Run:      ./run split.yaml
 
 split:
   - link: https://helloquiz.app/quiz/6sPHm8grY8bd   # Greek Municipalities north east

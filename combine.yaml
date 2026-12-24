@@ -1,6 +1,6 @@
 # Combines quizzes. Each inner list of links becomes one quiz.
-# Preview:  .\run combine.yaml --plan
-# Run:      .\run combine.yaml
+# Preview:  ./run combine.yaml --plan
+# Run:      ./run combine.yaml
 # To use an example, remove its # and put in your own links.
 
 combine:
