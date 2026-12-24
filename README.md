@@ -98,3 +98,20 @@ Only map quizzes work, and their map data needs a unique code for each region.
 ## API
 
 API access is given on request by HelloQuiz. Put your app's `HELLOQUIZ_CLIENT_ID` and `HELLOQUIZ_CLIENT_SECRET` in `.env`, and register `http://127.0.0.1:8765/callback` as its redirect URI. Connect with `./run --login --api`.
+
+## How it's built
+
+### Tech stack
+
+| Tool | What it does here |
+| --- | --- |
+| Python 3.10+ | Runs everything |
+| Playwright | Controls Chrome or Edge to create quizzes on the HelloQuiz website |
+| Shapely | Works out which map regions border each other |
+| PyYAML | Reads `split.yaml` and `combine.yaml` |
+| python-dotenv | Loads API keys from `.env`, only for `--api` |
+| HelloQuiz's public quiz data and GeoJSON maps | Supply each quiz's questions and region shapes |
+
+### Architecture
+
+`run.cmd` starts `quiz_tool.py`, which has `config_file.py` read and check the YAML file, then downloads each quiz's questions and map from HelloQuiz. For a split, it uses Shapely to find neighboring regions, grows groups of the size you chose from them, and joins consecutive groups for a sliding window; for a combine, it merges the regions of the listed quizzes and finds the original quiz they all came from. Every planned quiz becomes a title plus a filter of unique region codes, and the whole plan is checked before anything is created. `browser_publish.py` then uses Playwright, with a saved login, to remix the source quiz, unlist it and apply the filter, after which `quiz_tool.py` reads the new quiz back to confirm that its regions and questions match the plan. Progress is saved in `runs` after each step, so a stopped run can continue without making duplicates.
