@@ -77,9 +77,3 @@ Only map quizzes work, and their map data needs a unique code for each region.
 ## API
 
 API access is given on request by HelloQuiz. Put your app's `HELLOQUIZ_CLIENT_ID` and `HELLOQUIZ_CLIENT_SECRET` in `.env`, and register `http://127.0.0.1:8765/callback` as its redirect URI. Connect with `.\run --login --api`.
-
-## Test
-
-```powershell
-venv\Scripts\python.exe -m unittest discover tests
-```

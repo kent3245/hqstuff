@@ -10,3 +10,6 @@ node_modules/
 /.helloquiz-browser/
 /runs/
 /venv/
+/.vscode/
+/tests/
+/split.cmd
