@@ -6,4 +6,4 @@ split:
   - link: https://helloquiz.app/quiz/6sPHm8grY8bd   # Greek Municipalities north east
     per_quiz: 9            # entries in each quiz, not the number of quizzes
     sliding_window: 3      # optional: also makes Parts 1-3, 2-4, 3-5 and 4-6
-    # make_parts: false    # optional: makes only the sliding window quizzes
+    make_parts: false    # false means only windows, true means makes the parts and the window
