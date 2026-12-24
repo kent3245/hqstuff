@@ -1,0 +1,12 @@
+# Combines quizzes. Each inner list of links becomes one quiz.
+# Preview:  .\run combine.yaml --plan
+# Run:      .\run combine.yaml
+# To use an example, remove its # and put in your own links.
+
+combine:
+  # - [https://helloquiz.app/quiz/AAA, https://helloquiz.app/quiz/BBB]
+  # - [https://helloquiz.app/quiz/CCC, https://helloquiz.app/quiz/DDD, https://helloquiz.app/quiz/EEE]
+
+  # Optional: choose the new quiz's title.
+  # - title: My own title
+  #   links: [https://helloquiz.app/quiz/AAA, https://helloquiz.app/quiz/CCC]

@@ -1,0 +1,12 @@
+/.env
+/README.private.md
+/.helloquiz-token.json
+/.helloquiz-token.json.*
+.env
+.venv/
+__pycache__/
+node_modules/
+.vibe-wise/
+/.helloquiz-browser/
+/runs/
+/venv/
