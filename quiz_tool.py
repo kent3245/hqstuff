@@ -1,7 +1,7 @@
 """Split and recombine HelloQuiz map quizzes."""
 
 import argparse
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from getpass import getpass
 import hashlib
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -26,7 +26,6 @@ REDIRECT_URI = "http://127.0.0.1:8765/callback"
 OAUTH_SCOPES = "quiz:add quiz:options:edit quiz:questions:edit"
 TOKEN_FILE = Path(__file__).with_name(".helloquiz-token.json")
 RUNS = Path(__file__).with_name("runs")
-ASK_ABOVE = 25
 
 
 @dataclass
@@ -587,6 +586,7 @@ class Job:
     features: list
     questions: dict
     parts: list
+    inputs: list = field(default_factory=list)  # The quizzes you listed, to show before creating.
 
     @property
     def missing(self):
@@ -596,11 +596,17 @@ class Job:
         save_run(self.path, {**self.about, "parts": self.parts})
 
 
-def make_job(name, about, source_id, features, questions, parts, *, fresh):
+def make_job(name, about, source_id, features, questions, parts, *, inputs, fresh):
     path = RUNS / f"{name}.json"
     if path.exists() and not fresh:
         parts = json.loads(path.read_text(encoding="utf-8"))["parts"]
-    return Job(path, about, source_id, features, questions, parts)
+    return Job(path, about, source_id, features, questions, parts, inputs)
+
+
+def describe_input(library, quiz):
+    regions = selected_regions(quiz, library.features(quiz))
+    entries = len(wanted_questions(library.questions(quiz.id), regions))
+    return {"id": quiz.id, "title": quiz.title, "entries": entries}
 
 
 def split_jobs(library, entry, *, fresh=False):
@@ -611,7 +617,8 @@ def split_jobs(library, entry, *, fresh=False):
     add_filters(quiz, features, parts)
     name = f"{quiz.id}-{size}"
     about = {"source": quiz_link(quiz.id), "size": size}
-    split = make_job(name, about, quiz.id, features, questions, parts, fresh=fresh)
+    inputs = [describe_input(library, quiz)]
+    split = make_job(name, about, quiz.id, features, questions, parts, inputs=inputs, fresh=fresh)
     jobs = [split] if entry["make_parts"] else []
     if window:
         windows = []
@@ -626,7 +633,7 @@ def split_jobs(library, entry, *, fresh=False):
         add_filters(quiz, features, windows)
         jobs.append(make_job(
             f"{name}-window{window}", {**about, "sliding_window": window},
-            quiz.id, features, questions, windows, fresh=fresh,
+            quiz.id, features, questions, windows, inputs=inputs, fresh=fresh,
         ))
     return jobs
 
@@ -693,7 +700,8 @@ def combine_jobs(library, entry, *, fresh=False):
         source_id, features, questions, part = combine_quizzes(library, group, group_title)
         jobs.append(make_job(
             f"combine-{key}", {"combined": [quiz_link(id) for id in group]},
-            source_id, features, questions, [part], fresh=fresh,
+            source_id, features, questions, [part],
+            inputs=[describe_input(library, library.quiz(id)) for id in group], fresh=fresh,
         ))
     return jobs
 
@@ -719,13 +727,68 @@ def show_parts(parts):
         print(f"  {part['title']} ({part['entries']} entries): {link}")
 
 
+def show_plan(jobs):
+    """Show each quiz that was listed, followed by what will be made from it."""
+    shown = None
+    for job in jobs:
+        if job.inputs != shown:
+            shown = job.inputs
+            print("\nQuiz to split:" if len(shown) == 1 else "\nQuizzes to combine:")
+            for quiz in shown:
+                print(f"  {quiz['title']} ({quiz['entries']} entries): {quiz_link(quiz['id'])}")
+            print("Result:")
+        show_parts(job.parts)
+    missing = sum(len(job.missing) for job in jobs)
+    print(f"\nThis will make {missing} new {'quiz' if missing == 1 else 'quizzes'}.")
+
+
+def ask(question):
+    sys.stdout.flush()
+    try:
+        return input(question).strip().lower()
+    except EOFError as error:
+        raise ValueError(
+            "Stopped because there was no answer. No new quizzes were created. "
+            "Add --yes to skip the question"
+        ) from error
+
+
+def confirm_jobs(load, path=None, *, yes=False):
+    """Show the plan and ask if it is right. After a no or a mistake, reread the file and ask again.
+
+    Returns None if the user stops. Without a file there is nothing to reread, so a no stops.
+    """
+    while True:
+        try:
+            jobs = load()
+        except (ValueError, OSError, KeyError) as error:
+            if yes or not path or not path.exists():
+                raise
+            print(f"Error: {error}")
+        else:
+            if yes or not any(job.missing for job in jobs):
+                return jobs
+            show_plan(jobs)
+            answer = None
+            while answer not in ("y", "yes", "n", "no"):
+                answer = ask("Is this the right quiz and result? [y/n] ")
+            if answer in ("y", "yes"):
+                return jobs
+        if not path:
+            print("Stopped. No new quizzes were created. Run it again with the right link or number.")
+            return None
+        if ask(f"Fix {path.name} and save it, then press Enter to check again, or q to quit: ") in ("q", "quit"):
+            print("Stopped. No new quizzes were created.")
+            return None
+
+
 def write_links(path, parts):
     path.write_text(
         "".join(f"{part['title']}: {quiz_link(part['id'])}\n" for part in parts), encoding="utf-8"
     )
 
 
-def run_jobs(jobs, *, fresh=False, yes=False, links=None):
+def run_jobs(jobs, *, fresh=False, links=None):
     """Create every missing quiz on the website. A stopped run continues where it left off."""
     total = sum(len(job.parts) for job in jobs)
     missing = sum(len(job.missing) for job in jobs)
@@ -735,10 +798,6 @@ def run_jobs(jobs, *, fresh=False, yes=False, links=None):
             show_parts([part for part in job.parts if part.get("done")])
     if missing:
         print(f"Making {missing} quizzes:" if missing > 1 else "Making 1 quiz:", flush=True)
-        if missing > ASK_ABOVE and not yes:
-            if input(f"Create {missing} quizzes? [y/N] ").strip().lower() != "y":
-                print("Nothing was created.")
-                return
         try:
             with browser_publish.open_browser() as context:
                 page = browser_publish.sign_in(context)
@@ -831,7 +890,7 @@ def main():
     mode.add_argument("--plan", action="store_true", help="Show the quizzes without creating them")
     mode.add_argument("--login", action="store_true", help="Sign in to HelloQuiz without creating quizzes")
     parser.add_argument("--new", action="store_true", help="Make another set of quizzes you already made")
-    parser.add_argument("--yes", action="store_true", help=f"Don't ask before making over {ASK_ABOVE} quizzes")
+    parser.add_argument("--yes", action="store_true", help="Don't ask if the plan is right before creating quizzes")
     parser.add_argument("--api", action="store_true", help="Use the HelloQuiz API instead of the website")
     args = parser.parse_args()
     is_config = bool(args.source) and args.source.lower().endswith((".yaml", ".yml"))
@@ -864,26 +923,30 @@ def main():
             run_with_api(args)
             return
 
-        links = None
-        if is_config:
-            config = read_config(args.source)
-            links = RUNS / f"{Path(args.source).stem}-links.txt"
-        elif is_link:
-            config = {"combine": [], "split": [{
-                "link": args.source, "per_quiz": args.group_size,
-                "sliding_window": check_window(args.window), "make_parts": True,
-            }]}
-        else:
-            config = {"split": [], "combine": [{
-                "links": read_link_list(args.source), "title": None,
-                "sliding_window": check_window(args.window),
-            }]}
-        jobs = plan_config(config, fresh=args.new)
+        def load():
+            if is_config:
+                config = read_config(args.source)
+            elif is_link:
+                config = {"combine": [], "split": [{
+                    "link": args.source, "per_quiz": args.group_size,
+                    "sliding_window": check_window(args.window), "make_parts": True,
+                }]}
+            else:
+                config = {"split": [], "combine": [{
+                    "links": read_link_list(args.source), "title": None,
+                    "sliding_window": check_window(args.window),
+                }]}
+            return plan_config(config, fresh=args.new)
+
         if args.plan:
-            for job in jobs:
+            for job in load():
                 show_parts(job.parts)
             return
-        run_jobs(jobs, fresh=args.new, yes=args.yes, links=links)
+        jobs = confirm_jobs(load, None if is_link else Path(args.source), yes=args.yes)
+        if jobs is None:
+            return
+        links = RUNS / f"{Path(args.source).stem}-links.txt" if is_config else None
+        run_jobs(jobs, fresh=args.new, links=links)
     except (ValueError, OSError, KeyError) as error:
         parser.exit(1, f"Error: {error}\n")
 

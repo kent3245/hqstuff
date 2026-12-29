@@ -8,7 +8,7 @@ It does three things:
 - **Sliding window:** joins neighboring parts so you can review them together. With 6 parts and a window of 3, you also get Parts 1-3, 2-4, 3-5 and 4-6.
 - **Combine:** joins quizzes you choose into one.
 
-You list what you want in a YAML file and run one command. The tool then opens a browser window, creates each quiz, hides it from search, and checks that it has the right entries.
+You list what you want in a YAML file and run one command. The tool shows you the quiz and the result, and asks if they're right. Once you say yes, it opens a browser window, creates each quiz, hides it from search, and checks that it has the right entries.
 
 This is a personal project and isn't affiliated with HelloQuiz.
 
@@ -70,6 +70,26 @@ combine:
 | `make_parts` | Set to `false` to make only the sliding window quizzes. |
 | `title` | Names a combined quiz. Without it, the tool makes a name from the quizzes. |
 
+### Check it's the right quiz
+
+Before creating anything, the tool shows each quiz's title and number of entries, and what it will make:
+
+```text
+Quiz to split:
+  Uttar Pradesh Districts (latin) (75 entries): https://helloquiz.app/quiz/AKtH9tufGCfE
+Result:
+  Uttar Pradesh Districts (latin) — Part 1 (38 entries): not made yet
+  Uttar Pradesh Districts (latin) — Part 2 (37 entries): not made yet
+
+This will make 2 new quizzes.
+Is this the right quiz and result? [y/n]
+```
+
+- `y` or `yes` creates the quizzes.
+- `n` or `no` creates nothing. Fix the YAML file, save it, and press Enter to check it again. This repeats until you say yes, or type `q` to quit.
+
+A mistake in the file, such as a missing `per_quiz`, also lets you fix it and check again. If every quiz was already made, there is nothing to ask. When you use a link instead of a file, `n` stops, and you run the command again with the right link.
+
 The whole file is checked before anything is created. Quizzes in one combination must use the same map and come from the same original quiz.
 
 Finished quizzes are unlisted, but each one is public for a few seconds while it is being set up. The tool works the website in a browser window, so leave that window alone until it prints `Done`. Links are saved in `runs`, with everything from one file in `runs/split-links.txt` or `runs/combine-links.txt`. If a run stops partway, run the same command again to continue.
@@ -89,7 +109,7 @@ Finished quizzes are unlisted, but each one is public for a few seconds while it
 | `--plan` | Shows the quizzes without creating them. |
 | `--window 3` | Adds a sliding window. |
 | `--new` | Makes everything again, even quizzes that were already made. |
-| `--yes` | Doesn't ask before making more than 25 quizzes. |
+| `--yes` | Creates the quizzes without asking if they're right. |
 | `--login` | Signs in without creating anything. |
 | `--api` | Uses the HelloQuiz API instead of the website. |
 

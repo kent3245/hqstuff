@@ -1,6 +1,7 @@
 # Splits each quiz into smaller ones. Start each entry with a dash.
 # Preview:  ./run split.yaml --plan     (shows the result, creates nothing)
-# Run:      ./run split.yaml
+# Run:      ./run split.yaml            (shows the quiz and result, then asks y/n)
+#           If you answer n, fix this file, save it, and press Enter to check again.
 #
 # SETTINGS
 #   link            The quiz to split. Required.
